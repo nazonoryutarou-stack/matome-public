@@ -9,6 +9,7 @@ body{border-top:3px solid #00af58;font-size:14px}.wrap{width:min(1020px,94%)}.ba
 @media(max-width:360px){.bar .logo b{font-size:18px}.bar #make svg{display:none}}
 #access{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-size:13px;padding:8px 0;border-bottom:1px solid #eee}#access span{font-size:12px;color:#626b73}#access a{font-weight:bold;color:#007452}#access .green{padding:3px 10px}.edit .tools .green,.bulk .green{display:inline-block;margin:3px 0;padding:7px 11px}.bulk select{max-width:100%}nav a:first-child{color:#007452}
 @media(max-width:720px){#access{justify-content:space-between;gap:4px;font-size:12px}.edit .tools .green{font-size:13px}}
+.keyDialog{width:min(92vw,440px);border:none;padding:22px;border-radius:8px;color:#17282b;font-size:15px;line-height:1.65}.keyDialog::backdrop{background:#09232380}.keyDialog p,.keyDialog label{display:block;margin:12px 0}.keyDialog textarea,.keyDialog input{display:block;width:100%;margin:10px 0;font:16px/1.55 monospace;overflow-wrap:anywhere}.keyDialog textarea{height:104px;resize:none}.keyDialog button,.guestBox button{margin:5px 4px 5px 0;min-height:41px}.keyDialog [role=status]{color:#007452;font-weight:bold}.guestBox{padding:12px 0;border-top:1px solid #ddd;margin-top:22px}.keyDialog h2{font-size:20px}
 </style></head><body>
 <header><div class="wrap bar"><a class="logo" href="#"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#00865f" stroke="none" d="M2 3h18a9 9 0 0 1 7 15 9 9 0 0 1-7 15H2l6-15z"/><path stroke="white" stroke-width="3" d="M14 12h7m-7 12h7"/><circle fill="#ffac3d" stroke="none" cx="31" cy="5" r="4"/></svg><b>BACULUM</b>まとめ</a><form id="search"><input type="search" id="q" aria-label="まとめを検索" placeholder="まとめを検索"><button aria-label="検索" id="glass"></button></form><a class="fav" href="#fav" aria-label="お気に入り"></a><a href="#edit" class="green" id="make"></a></div></header>
 <div class="wrap"><div id="access"></div><nav id="nav"></nav><div id="notice" role="status"></div><main><section id="feed"></section><aside id="side"></aside></main></div>
@@ -16,15 +17,17 @@ body{border-top:3px solid #00af58;font-size:14px}.wrap{width:min(1020px,94%)}.ba
 <script>const $=s=>document.querySelector(s), paths={s:'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',b:'M5 3h14v18l-7-5-7 5z',p:'M4 16L17 3l4 4-13 13-5 1zM14 6l4 4',r:'M2 18l7-8 5 5 8-10M15 5h7v7',e:'M1 12Q12 -4 23 12Q12 28 1 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',t:'M3 3h9l10 10-9 9L3 12zM8 8h.1'},icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
 $('#search button').innerHTML=icon('s');$('.fav').innerHTML=icon('b')+' <span>お気に入り</span>';$('#make').innerHTML=icon('p')+' まとめ作成'
 const hosted=false
+let admin=false,reports=[]
+const accessKeys=new Map()
 const publicHome='https://baculum-public.utizaru.chatgpt.site/'
 const loginLink=(label,back)=>'<a class="green signin" target="_top" onclick="rememberPage(event)" href="__LOGIN__">'+label+'</a>'
 function rememberPage(event){
  try{if(route()[0]==='edit')write(draftKey(),draft);localStorage.setItem('resumePage',location.hash||'#mine')}
  catch{event.preventDefault();alert('下書きを保存できませんでした。画像を減らしてからお試しください。')}
 }
-function publishButton(){return hosted?(online?loginLink('ログインして公開'):'<button onclick="location.reload()">再接続</button>'):'<a class="green" href="'+publicHome+'#edit">公開版で作成</a>'}
+function publishButton(){return hosted?(online?'<button class="green" onclick="finish(true)">ログインなしで公開</button>':'<button onclick="location.reload()">再接続</button>'):'<a class="green" href="'+publicHome+'#edit">公開版で作成</a>'}
 function showAccess(){
- $('#access').innerHTML=hosted?(account?'<span>ログイン中</span> <a href="#mine">マイページ</a>　<a target="_top" href="__LOGOUT__">ログアウト</a>':'<span>閲覧・下書きはログイン不要</span> '+(online?loginLink('ログイン'):'接続を確認してください')):'<a href="'+publicHome+'">みんなの投稿を見る ↗</a>　<a href="'+publicHome+'#edit">公開版で記事を書く</a>'
+ $('#access').innerHTML=hosted?(account?'<span>ログイン中</span> <a href="#mine">マイページ</a>　<a target="_top" href="__LOGOUT__">ログアウト</a>':'<span>ログインなしで投稿できます</span> '+(online?loginLink('任意ログイン'):'接続を確認してください')):'<a href="'+publicHome+'">みんなの投稿を見る ↗</a>　<a href="'+publicHome+'#edit">公開版で記事を書く</a>'
 }
 async function reportPost(){
  let id=route()[1],reason=$('#reportReason').value
@@ -33,7 +36,7 @@ async function reportPost(){
 }
 function reportBox(a){
  if(a.seed||a.local||a.mine)return ''
- return '<details class="bulk"><summary>この記事を通報</summary>'+(account?'<select id="reportReason" aria-label="通報理由"><option>権利侵害</option><option>個人情報</option><option>迷惑投稿</option><option>その他</option></select> <button class="outline" onclick="reportPost()">報告して非表示</button>':loginLink('ログインして通報'))+'</details>'
+ return '<details class="bulk"><summary>この記事を通報</summary>'+(online?'<select id="reportReason" aria-label="通報理由"><option>権利侵害</option><option>個人情報</option><option>迷惑投稿</option><option>その他</option></select> <button class="outline" onclick="reportPost()">報告して非表示</button>':loginLink('ログインして通報'))+'</details>'
 }
 
 const cats=['すべて','話題','おもしろ','エンタメ','暮らし','旅行・おでかけ','ネット','雑学','その他','グルメ','動物','写真','スポーツ','自然']
@@ -65,8 +68,8 @@ let account=false,online=false,remote=[],counts={},mine=read('mine',[]),fav=read
 const all=()=>[...mine,...remote,...base],find=id=>all().find(a=>a.id===id),stat=a=>counts[a.id]||{},count=a=>stat(a).n||0,marked=a=>account&&!a.local?!!stat(a).f:fav.includes(a.id)
 const cover=a=>a.seed?a.img:a.blocks.find(b=>b[0]==='画像')?.[1]||'',safeImg=s=>/^[0-9]{1,2}\.webp$/.test(s)?s:/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s)?s:url(s),picture=a=>cover(a)?'<img class="thumb" alt="" src="'+safeImg(cover(a))+'">':'<span class="thumb" style="display:grid;place-items:center;color:#008956;font-weight:bold">まとめ</span>'
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3500)}
-async function api(data){let res=await fetch('/api/matome',data?{method:'POST',headers:{'Content-Type':'application/json','x-matome':'1'},body:JSON.stringify(data)}:{cache:'no-store'});if(!res.ok)throw Error(({422:'リンクと出典はhttpsで始まるURLを使用し、表示名には編集部名を使わないでください',429:'短時間の投稿上限です。時間を置いて再度お試しください',403:'ログイン状態を確認してください',409:'別の更新があります。下書きを残しました。再読み込みしてください',413:'画像を減らしてください。記事全体で約800KBまでです'})[res.status]||'保存できませんでした。通信状態を確認してください');return res.json()}
-async function sync(){let r=await api();account=r.account;remote=r.posts;counts={...Object.fromEntries(Object.entries(get("counts",{})).filter(([id])=>!account||mine.some(a=>a.id===id))),...Object.fromEntries(r.stats.map(s=>[s.id,s]))};online=true}
+async function api(data){let res=await fetch('/api/matome',data?{method:'POST',headers:{'Content-Type':'application/json','x-matome':'1'},body:JSON.stringify(data)}:{cache:'no-store'});if(!res.ok)throw Error(({423:'非公開になった記事は更新できません',503:'現在は匿名投稿を利用できません。下書きを保管してください',422:'リンクと出典はhttpsで始まるURLを使用し、表示名には編集部名を使わないでください',429:'短時間の投稿上限です。時間を置いて再度お試しください',403:'編集用パスワードまたはログイン状態を確認してください',409:'別の更新があります。下書きを残しました。再読み込みしてください',413:'画像を減らしてください。記事全体で約800KBまでです'})[res.status]||'保存できませんでした。通信状態を確認してください');return res.json()}
+async function sync(){let r=await api();account=r.account;admin=r.admin;reports=r.reports||[];remote=r.posts.map(a=>({...a,mine:a.mine||!!accessKeys.get(a.id)}));counts={...Object.fromEntries(Object.entries(get("counts",{})).filter(([id])=>!account||mine.some(a=>a.id===id))),...Object.fromEntries(r.stats.map(s=>[s.id,s]))};online=true}
 const route=()=>location.hash.slice(1).split('/')
 function go(s){if(location.hash==='#'+s)render();else location.hash=s}
 function date(a){return a.updated?new Date(a.updated).toLocaleDateString('ja-JP'):''}
@@ -75,7 +78,7 @@ const tags=s=>[...new Set(s.split(/[,、\s#]+/).filter(Boolean))].map(t=>'<a cla
 function meta(a){return '<div class="meta"><a class="cat" href="#cat/'+a.c+'">'+cats[a.c]+'</a>'+link('author/'+enc(a.author||'自分'),a.author||'自分')+'<span>'+date(a)+'</span><span class="count">'+count(a).toLocaleString()+' view</span><span>'+icon('b')+' '+(a.local||!account?Number(marked(a)):stat(a).m||0)+'</span></div>'}
 function mark(a,full=false){return '<button data-id="'+esc(a.id)+'" aria-label="お気に入り切替" aria-pressed="'+marked(a)+'" class="'+(full?'':'save ')+(marked(a)?'on':'')+'" onclick="toggle(this)">'+icon('b')+(full?(marked(a)?' お気に入り済み':' お気に入りに追加'):'')+'</button>'}
 async function toggle(el){let id=el.dataset.id,a=find(id),on=marked(a);el.disabled=true;try{if(account&&!a.local){await api({op:on?'unmark':'mark',id});counts[id]={...stat(a),m:(stat(a).m||0)+(on?-1:1),f:+!on}}else{fav=on?fav.filter(x=>x!==id):[id,...fav];write('fav',fav)}render(false);toast(on?'お気に入りから削除しました':'お気に入りに追加しました')}catch(e){toast(e.message)}finally{el.disabled=false}}
-function row(a){let u='#post/'+a.id;return '<article class="row"><a href="'+u+'">'+picture(a)+'</a><div class="copy"><a class="title" href="'+u+'">'+esc(a.title)+'</a><p class="desc">'+esc(a.intro||a.blocks.find(b=>b[0]==='本文')?.[1]||a.tags)+'</p>'+meta(a)+'</div>'+mark(a)+'</article>'}
+function row(a){let u='#post/'+a.id;return '<article class="row"><a href="'+u+'">'+picture(a)+'</a><div class="copy"><a class="title" href="'+u+'">'+(a.blocked?'【非公開】':'')+(admin&&flags(a).length?'【通報あり】':'')+esc(a.title)+'</a><p class="desc">'+esc(a.intro||a.blocks.find(b=>b[0]==='本文')?.[1]||a.tags)+'</p>'+meta(a)+'</div>'+mark(a)+'</article>'}
 function score(a){return count(a)+3*(account?stat(a).m||0:Number(marked(a)))}
 const ranked=()=>all().filter(a=>!a.local&&score(a)>0).sort((a,b)=>score(b)-score(a))
 function aside(){let picks=ranked(),featured=base[11],list=picks.length?picks:[base[1],base[5],base[12],base[6],base[15]]
@@ -88,25 +91,26 @@ document.title=(mode==='post'&&a?a.title+' | ':'')+'BACULUMまとめ'
 $('#nav').innerHTML=(hosted?'<a href="#community" class="'+(mode==='community'?'active':'')+'">みんなの投稿</a>':'')+cats.map((c,i)=>'<a class="'+(i===0&&home||mode==='cat'&&i===Number(x)?'active':'')+'" href="#'+(i?'cat/'+i:'')+'">'+c+'</a>').join('')+link('mine','マイページ')
 $('#q').value=mode==='find'?decode(x):''
 aside()
-if(mode==='edit'){removed=null;draft=get('draft'+(x||''),null)||structuredClone(a&&(a.mine||a.local)?a:!x&&read('draft',null)||{title:'',tags:'',c:1,author:get('name',''),blocks:[['本文','']]});editor();return}
+if(mode==='edit'){if(a?.guest&&!a.mine){feed.innerHTML='<h1>ゲスト投稿の編集</h1>'+guestTools(a);return}removed=null;draft=get('draft'+(x||''),null)||structuredClone(a&&(a.mine||a.local)?a:!x&&read('draft',null)||{title:'',tags:'',c:1,author:get('name',''),blocks:[['本文','']]});editor();return}
 if(mode==='post'){if(a){if(reset)record(a);article(a);return}list=[];h='記事が見つかりません'}
-if(mode==='help'){feed.innerHTML='<article class="article"><h1>使い方・掲載方針</h1><h2>まとめを作る</h2><p>「まとめ作成」で見出しや画像を追加し、矢印で順番を調整します。下書きはこのブラウザに保存されます。端末保存した記事はマイページから編集できます。</p><h2>記事の共有範囲</h2><p>'+(hosted?'ChatGPTでログインすると、記事を一般公開できます。公開した記事は誰でも閲覧できます。メールアドレスは表示しません。表示名は任意です。権利侵害や個人情報の掲載、なりすまし、迷惑投稿は禁止です。記事末尾から通報できます。':'この版は端末保存専用です。')+' 同じ表示名の投稿はまとめて表示します。人気順は閲覧数とお気に入り数（1件につき3点）の合計です。端末版の閲覧数は端末内の記録です。</p><h2>出典と画像</h2><p>自分が利用できる素材を使い、引用部分は本文と明確に区別し、必要な範囲に絞って出典を添えてください。出典を書くだけで転載できるわけではありません。編集部の記事の挿絵はAI生成です。外部画像を表示するとリンク先に接続します。</p></article>';return}
+if(mode==='help'){feed.innerHTML='<article class="article"><h1>使い方・掲載方針</h1><h2>まとめを作る</h2><p>「まとめ作成」で見出しや画像を追加し、矢印で順番を調整します。下書きはこのブラウザに保存されます。端末保存した記事はマイページから編集できます。</p><h2>記事の共有範囲</h2><p>'+(hosted?'ログインせずに投稿できます。編集用パスワードは記事ごとに発行され、再発行できません。記事のURLと一緒に保管してください。投稿者をIPアドレスで直接表示することはありません。連投対策として接続元を時間帯ごとに変わる識別子に変換して回数を集計します。公開した記事は誰でも閲覧できます。メールアドレスは表示しません。表示名は任意です。権利侵害や個人情報の掲載、なりすまし、迷惑投稿は禁止です。記事末尾から通報できます。':'この版は端末保存専用です。')+' 同じ表示名の投稿はまとめて表示します。人気順は閲覧数とお気に入り数（1件につき3点）の合計です。端末版の閲覧数は端末内の記録です。</p><h2>出典と画像</h2><p>自分が利用できる素材を使い、引用部分は本文と明確に区別し、必要な範囲に絞って出典を添えてください。出典を書くだけで転載できるわけではありません。編集部の記事の挿絵はAI生成です。外部画像を表示するとリンク先に接続します。</p></article>';return}
 if(mode==='cat'&&x==='0'){list=all()}else if(mode==='cat'){h=cats[Number(x)]||'カテゴリー';list=list.filter(i=>i.c===+x)}
 if(mode==='fav'){h='お気に入り';list=list.filter(marked)}
 if(mode==='history'){h='閲覧履歴';list=get('history',[]).map(find).filter(Boolean);extra='<p class="box">このブラウザで読んだ直近60件　<button class="outline" onclick="clearHistory()">履歴を消す</button></p>'}
-if(mode==='mine'){h='マイページ';list=list.filter(i=>i.mine||i.local);extra='<p class="box">'+(account?'ログイン中　':'端末保存モード　')+link('edit','＋ まとめ作成')+'　'+link('fav','お気に入り')+'　'+link('history','閲覧履歴')+'</p>';for(let k of Object.keys(localStorage).filter(k=>k.startsWith(key+'draft'))){let d=read(k,null);if(d)extra+='<p class="box blue">'+link('edit/'+k.slice((key+'draft').length),'下書き　'+(d.title||'無題'))+'</p>'}if(hosted&&!account&&online)extra+=loginLink('ChatGPTでログイン')}
+if(mode==='moderate'&&admin){h='投稿管理';list=remote.slice().sort((a,b)=>flags(b).length-flags(a).length);extra='<p class="box">通報のある記事を優先表示します。記事内で非公開・再公開を切り替えられます。</p>'}
+if(mode==='mine'){h='マイページ';list=list.filter(i=>i.mine||i.local||get('guestIds',[]).includes(i.id));if(admin)h='管理者マイページ';extra='<p class="box">'+(account?'ログイン中　':'ゲスト　')+link('edit','＋ まとめ作成')+'　'+link('fav','お気に入り')+'　'+link('history','閲覧履歴')+'</p>';for(let k of Object.keys(localStorage).filter(k=>k.startsWith(key+'draft'))){let d=read(k,null);if(d)extra+='<p class="box blue">'+link('edit/'+k.slice((key+'draft').length),'下書き　'+(d.title||'無題'))+'</p>'}if(admin)extra+='<a class="green" href="#moderate">投稿管理</a>';if(hosted&&!account&&online)extra+=loginLink('ChatGPTでログイン（任意）')}
 if(mode==='author'){h=decode(x)+' のまとめ';list=list.filter(i=>(i.author||'自分')===decode(x))}
 if(mode==='find'){let q=decode(x).trim().toLowerCase();list=list.filter(i=>q.split(/\s+/).every(t=>[i.title,i.tags,i.author,i.intro,cats[i.c],...i.blocks.flat().filter(v=>!v.startsWith('data:'))].join(' ').toLowerCase().includes(t)));h='「'+q+'」の検索結果（'+list.length+'件）'}
-if(mode==='community'){h='みんなの投稿';list=remote;extra='<p class="box"><a class="blue" href="#edit">＋ 自分のまとめを書く</a></p>'}
+if(mode==='community'){h='みんなの投稿';list=remote.filter(a=>!a.blocked);extra='<p class="box"><a class="blue" href="#edit">＋ 自分のまとめを書く</a></p>'}
 if(mode==='new'){h='新着まとめ';list=[...mine,...remote,...base.slice().reverse()]}
-if(!mode)list=[...remote,...[0,10,1,9,3,11,5,13,2,4,12,6,14,8,15,7,16,17].map(i=>base[i])]
+if(!mode)list=[...remote.filter(a=>!a.blocked),...[0,10,1,9,3,11,5,13,2,4,12,6,14,8,15,7,16,17].map(i=>base[i])]
 if(mode==='top'){h='人気まとめ';list=ranked();if(!list.length)extra='<p class="box">閲覧やお気に入りが増えると順位が表示されます。</p>'}
 let page=Math.max(1,Math.min(Number(p)||1,Math.ceil(list.length/10)))
 feed.innerHTML='<div class="tabs line"><h1>'+esc(h)+'</h1>'+(home?'<div>'+['','new','top'].map((m,i)=>'<a class="'+(mode===m?'active':'')+'" href="#'+m+'">'+['注目','新着','人気'][i]+'</a>').join('')+'</div>':'')+'</div>'+extra+(list.slice((page-1)*10,page*10).map(row).join('')||'<div class="empty">該当するまとめはありません。<a href="#">トップへ戻る</a></div>')+(list.length>10?'<div class="pager">'+Array.from({length:Math.ceil(list.length/10)},(_,i)=>'<a class="'+(page===i+1?'active':'')+'" href="#'+mode+'/'+(x||'')+'/'+(i+1)+'">'+(i+1)+'</a>').join('')+'</div>':'')+'<button class="toplink" onclick="scrollTo(0,0)">▲ ページ上部へ</button>'
 }
 function record(a){put("history",[a.id,...get("history",[]).filter(id=>id!==a.id)].slice(0,60));let k='seen.'+a.id;if(Date.now()-Number(sessionStorage.getItem(k))<30000)return
 sessionStorage.setItem(k,Date.now());counts[a.id]={...stat(a),n:count(a)+1}
-if(account&&!a.local)api({op:'view',id:a.id}).catch(()=>toast('閲覧数を記録できませんでした'))
+if(hosted&&online&&!a.local)api({op:'view',id:a.id}).catch(()=>toast('閲覧数を記録できませんでした'))
 else put('counts',counts)}
 function block([k,v,s]){let u=url(v)
 if(k==='見出し')return '<h2>'+esc(v)+'</h2>'
@@ -117,21 +121,21 @@ if(!u)return ''
 let dest=new URL(v),yt=k==='動画'&&/^(www\.|m\.)?(youtube\.com|youtu\.be)$/.test(dest.hostname)&&(dest.searchParams.get('v')||dest.pathname.split('/').pop())
 return (yt&&/^[a-zA-Z0-9_-]{11}$/.test(yt)?'<iframe title="動画" allowfullscreen loading="lazy" src="https://www.youtube-nocookie.com/embed/'+yt+'"></iframe>':'')+'<a class="source" target="_blank" rel="noreferrer" href="'+u+'">'+(k==='動画'?'▶ ':'')+esc(s||v)+' ↗<small>'+esc(dest.hostname)+'</small></a>'}
 function article(a,test=false){
-let label=a.local?'この端末のみ':a.mine?'サイト掲載中':'',can=a.local||a.mine
+let label=a.blocked?'運営が非公開に設定':a.local?'この端末のみ':a.mine?'サイト掲載中':'',can=a.local||a.mine
 let related=all().filter(i=>i.id!==a.id).sort((b,c)=>rel(c)-rel(b))
 function rel(i){return i.tags.split(' ').filter(t=>t&&a.tags.includes(t)).length+Number(i.c===a.c)}
-feed.innerHTML='<article class="article">'+(test?'<button class="green" onclick="editor()">編集に戻る</button>　プレビュー':link('','トップ')+' ＞ '+link('cat/'+a.c,cats[a.c]))+'<h1>'+esc(a.title||'無題')+'</h1>'+(test?'':meta(a)+'<div class="tools">'+mark(a,true)+(a.local?'':'<button onclick="sharePost()">URLをコピー</button>')+(can?'<button onclick="go(\'edit/'+a.id+'\')">編集</button><button onclick="removePost()">削除</button><small>'+label+'</small>':'')+'</div>')+(a.seed?picture(a)+'<small>イメージ画像（AI生成）</small>':a.intro?'<p>'+inline(a.intro)+'</p>':'')+contents(a)+tags(a.tags)+'</article>'+(test?'':reportBox(a))+(test?'<button class="green box" onclick="editor()">編集に戻る</button>':'<h2 class="box heading">関連まとめ</h2>'+related.slice(0,4).map(row).join('')+'<button class="outline box" onclick="shufflePost()">別のまとめをランダムに読む</button>')
+feed.innerHTML='<article class="article">'+(test?'<button class="green" onclick="editor()">編集に戻る</button>　プレビュー':link('','トップ')+' ＞ '+link('cat/'+a.c,cats[a.c]))+'<h1>'+esc(a.title||'無題')+'</h1>'+(test?'':meta(a)+'<div class="tools">'+mark(a,true)+(a.local?'':'<button onclick="sharePost()">URLをコピー</button>')+(can?'<button onclick="go(\'edit/'+a.id+'\')">編集</button><button onclick="removePost()">削除</button><small>'+label+'</small>':'')+'</div>')+(a.seed?picture(a)+'<small>イメージ画像（AI生成）</small>':a.intro?'<p>'+inline(a.intro)+'</p>':'')+contents(a)+tags(a.tags)+'</article>'+(test?'':guestTools(a)+moderateTools(a)+reportBox(a))+(test?'<button class="green box" onclick="editor()">編集に戻る</button>':'<h2 class="box heading">関連まとめ</h2>'+related.slice(0,4).map(row).join('')+'<button class="outline box" onclick="shufflePost()">別のまとめをランダムに読む</button>')
 }
 async function sharePost(){try{await navigator.clipboard.writeText(location.href);toast('URLをコピーしました')}catch{prompt('記事のURL',location.href)}}
 async function removePost(){let a=find(route()[1]);if(!a||!confirm('「'+a.title+'」を削除しますか？'))return
-try{if(a.local){mine=mine.filter(i=>i!==a);write('mine',mine)}else if(a.mine){await api({op:'delete',id:a.id,previous:a.updated});remote=remote.filter(i=>i!==a)}
+try{if(a.local){mine=mine.filter(i=>i!==a);write('mine',mine)}else if(a.mine){await api({op:'delete',id:a.id,editKey:accessKeys.get(a.id),previous:a.updated});remote=remote.filter(i=>i!==a)}
 localStorage.removeItem(key+'draft'+a.id);go('mine')}catch(e){toast(e.message)}}
 const kinds=['見出し','本文','リンク','画像','動画','引用','ポスト']
 function field(k,label,max){return '<label>'+label+'<input maxlength="'+max+'" value="'+esc(draft[k])+'" oninput="draft.'+k+'=this.value;stash()"></label>'}
 function unit([k,v,s],i){let text=['見出し','本文','引用'].includes(k),upload=k==='画像',data=v.startsWith('data:')
 return '<div class="unit" data-index="'+i+'"><button type="button" class="drag" aria-label="ドラッグして移動" onpointerdown="startSort(event,'+i+')">⠿</button><strong>'+k+'</strong>'+[-1,1,0].map((n,j)=>'<button '+((n===-1&&!i||n===1&&i===draft.blocks.length-1)?'disabled':'')+' onclick="move('+i+','+n+')">'+['↑','↓','削除'][j]+'</button>').join('')+'<button onclick="insertAt('+i+')">＋ 下に挿入</button>'+(upload?'<input aria-label="画像ファイル" type="file" accept="image/jpeg,image/png,image/webp" onchange="pick(this,'+i+')">'+(data?'<img src="'+safeImg(v)+'" alt="選択画像">':''):'')+(!data?'<textarea aria-label="'+k+'" placeholder="'+(text?k:k+'のURL（https://…）')+'" oninput="draft.blocks['+i+'][1]=this.value;stash()">'+esc(v)+'</textarea>':'')+(['本文','見出し'].includes(k)?'':'<input placeholder="'+(k==='引用'?'出典URL（必須）':upload?'画像の説明・出典':'表示するタイトル・説明')+'" value="'+esc(s)+'" oninput="draft.blocks['+i+'][2]=this.value;stash()">')+'</div>'}
 function editor(){
-feed.innerHTML='<div class="edit"><h1>まとめ作成</h1><small id="status">下書きはこのブラウザに自動保存されます。</small><p>'+field('title','タイトル',120)+field('intro','まとめの説明',250)+'</p><select aria-label="カテゴリー" onchange="draft.c=Number(this.value);stash()">'+cats.slice(1).map((c,i)=>'<option value="'+(i+1)+'" '+(draft.c===i+1?'selected':'')+'>'+c+'</option>').join('')+'</select>'+field('tags','タグ（スペース区切り）',250)+field('author','表示名（省略時は匿名）',28)+bulkControls()+draft.blocks.map(unit).join('')+'<p>アイテムを追加</p>'+kinds.map(k=>'<button onclick="addBlock(\''+k+'\')">＋'+k+'</button>').join('')+'<p class="box"><small>引用には出典URLを添えてください。YouTubeは埋め込み、その他の動画とポストはリンクで表示します。画像は自分で利用できるものを選んでください。</small></p><div class="tools"><button onclick="article(draft,true);scrollTo(0,0)">プレビュー</button>'+(!draft.mine?'<button onclick="finish(false)">端末に保存</button>':'')+(account?'<button class="green" onclick="finish(true)">'+(draft.mine?'掲載内容を更新':'記事を一般公開')+'</button>':publishButton())+'<button onclick="clearDraft()">下書き破棄</button><small style="display:block">'+(account?'公開すると誰でも読めます。表示名は公開されます。':hosted?'ChatGPTでログイン後、この下書きに戻ります。公開はその後に選べます。':'この版の下書きは端末専用です。公開版には自動転送されません。')+'</small></div></div>'}
+feed.innerHTML='<div class="edit"><h1>まとめ作成</h1><small id="status">下書きはこのブラウザに自動保存されます。</small><p>'+field('title','タイトル',120)+field('intro','まとめの説明',250)+'</p><select aria-label="カテゴリー" onchange="draft.c=Number(this.value);stash()">'+cats.slice(1).map((c,i)=>'<option value="'+(i+1)+'" '+(draft.c===i+1?'selected':'')+'>'+c+'</option>').join('')+'</select>'+field('tags','タグ（スペース区切り）',250)+field('author','表示名（省略時は匿名）',28)+bulkControls()+draft.blocks.map(unit).join('')+'<p>アイテムを追加</p>'+kinds.map(k=>'<button onclick="addBlock(\''+k+'\')">＋'+k+'</button>').join('')+'<p class="box"><small>引用には出典URLを添えてください。YouTubeは埋め込み、その他の動画とポストはリンクで表示します。画像は自分で利用できるものを選んでください。</small></p><div class="tools"><button onclick="article(draft,true);scrollTo(0,0)">プレビュー</button>'+(!draft.mine?'<button onclick="finish(false)">端末に保存</button>':'')+(account?'<button class="green" onclick="finish(true)">'+(draft.mine?'掲載内容を更新':'記事を一般公開')+'</button>':publishButton())+'<button onclick="clearDraft()">下書き破棄</button><small style="display:block">'+(account?'公開すると誰でも読めます。表示名は公開されます。':hosted?'公開前に記事専用の編集用パスワードを発行します。ログインは任意です。':'この版の下書きは端末専用です。公開版には自動転送されません。')+'</small></div></div>'}
 function draftKey(){return key+'draft'+(route()[1]||'')}
 function stash(){try{write(draftKey(),draft);$('#status').textContent='下書きを保存しました'}catch{toast('端末の空き容量不足で下書きを保存できませんでした')}}
 function addBlock(k){draft.blocks.push([k,'']);editor();stash();focusUnit(draft.blocks.length-1)}
@@ -141,11 +145,14 @@ async function pick(input,i){let file=input.files[0],part=draft.blocks[i];if(!fi
 try{let bmp=await createImageBitmap(file),cv=document.createElement('canvas'),scale=Math.min(1,1100/Math.max(bmp.width,bmp.height));cv.width=bmp.width*scale;cv.height=bmp.height*scale;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);bmp.close();if(route()[0]!=='edit'||!draft.blocks.includes(part))return;part[1]=cv.toDataURL('image/webp',.76);editor();stash()}catch{toast('画像を読み込めませんでした')}}
 async function finish(publish){if(working)return
 if(draft.blocks.length>150)return alert('アイテムは150件までです。');if(!draft.title.trim()||!draft.blocks.length||draft.blocks.some(([k,v,s])=>!v.trim()||(['動画','ポスト','リンク'].includes(k)&&!url(v))||(k==='画像'&&!safeImg(v))||(k==='引用'&&!url(s))))return alert('タイトルと各項目を入力し、リンク・画像・動画・ポスト・引用元には有効なURLを指定してください。')
-let post=structuredClone(draft),id=post.id||idgen(),dk=draftKey()
-if(publish&&!post.mine&&!confirm('この記事をインターネットに一般公開しますか？\n本文・画像・表示名は誰でも読めます。個人情報や無断転載がないか確認してください。'))return
+let post=structuredClone(draft),id=post.id||idgen(),dk=draftKey(),editKey=accessKeys.get(id)
+if(publish&&draft.mine&&draft.guest&&!editKey){await unlockGuest(id,false);editKey=accessKeys.get(id);if(!editKey)return}
+if(publish&&!account&&draft.mine&&!draft.guest){toast('この記事の更新には投稿時のログインが必要です');return}
+if(publish&&!account&&!post.mine){working=true;try{editKey=await issueKey(id)}finally{working=false}if(!editKey)return}
+if(publish&&account&&!post.mine&&!confirm('この記事をインターネットに一般公開しますか？\n本文・画像・表示名は誰でも読めます。個人情報や無断転載がないか確認してください。'))return
 working=true
 try{post.id=id;post.author=post.author?.trim()||'匿名';put('name',post.author)
-if(publish){let r=await api({op:'save',id,post,previous:post.mine?post.updated:null});post.mine=true;post.local=false;post.updated=r.updated;remote=[post,...remote.filter(i=>i.id!==id)];mine=mine.filter(i=>i.id!==id)}
+if(publish){let r=await api({op:'save',id,post,editKey,previous:post.mine?post.updated:null});if(editKey){accessKeys.set(id,editKey);post.guest=true;rememberGuest(id)}post.mine=true;post.local=false;post.updated=r.updated;remote=[post,...remote.filter(i=>i.id!==id)];mine=mine.filter(i=>i.id!==id)}
 else{post.local=true;post.updated=Date.now();mine=[post,...mine.filter(i=>i.id!==id)]}
 write('mine',mine);localStorage.removeItem(dk);if(dk===key+'draft')localStorage.removeItem('draft');go('post/'+id);toast(publish?'記事を掲載しました':'この端末に保存しました')}catch(e){toast(e.message)}finally{working=false}}
 $('#search').onsubmit=e=>{e.preventDefault();go('find/'+enc($('#q').value.trim()))}
@@ -203,5 +210,42 @@ function collect(){
  let pos=draft.blocks.length;draft.blocks.push(...add);editor();stash()
  if(bad.length){$('.bulk').open=true;$('#urls').value=bad.join('\n');$('#result').textContent='形式を確認してください。'}else focusUnit(pos)
  toast(add.length+'件追加しました'+(bad.length?'。未追加の行を確認してください':''))}
+function rememberGuest(id){try{put('guestIds',[id,...get('guestIds',[]).filter(v=>v!==id)].slice(0,200))}catch{}}
+function guestTools(a){
+ if(!a.guest||a.local)return ''
+ return '<div class="guestBox"><b>ゲスト投稿</b> '+(accessKeys.has(a.id)?'<button class="outline" onclick="showKey()">編集用パスワードを確認</button>':'<button class="outline" onclick="unlockGuest()">パスワードで編集・削除</button>')+'</div>'
+}
+function flags(a){return reports.filter(r=>r.id===a.id)}
+function moderateTools(a){
+ if(!admin||a.local||a.seed)return ''
+ return '<div class="bulk"><b>管理者専用</b><p>'+flags(a).map(r=>esc(r.reason)+' '+Number(r.n)+'件').join('　')+'</p><button class="outline" onclick="moderate()">'+(a.blocked?'再公開する':'非公開にする')+'</button></div>'}
+async function moderate(){
+ let a=find(route()[1]);if(!confirm(a.blocked?'再公開しますか？':'この記事を一般の閲覧者から非公開にしますか？'))return
+ try{await api({op:a.blocked?'restore':'hide',id:a.id});await sync();render(false);toast('公開設定を更新しました')}catch(e){toast(e.message)}
+}
+function dialogUI(html){
+ const d=document.createElement('dialog');d.className='keyDialog';d.innerHTML=html;document.body.append(d);d.showModal();return d
+}
+function keyPrompt(id,code,initial){
+ return new Promise(resolve=>{
+ const d=dialogUI('<h2>編集用パスワード</h2><p>この記事の編集・削除に必要です。再発行できないので、今のうちに保存してください。</p><textarea readonly aria-label="編集用パスワード"></textarea><button class="outline" id="copyKey">URLとパスワードをコピー</button><p role="status"></p>'+(initial?'<p>本文・画像・表示名は誰でも読めるようになります。個人情報や無断転載がないか確認してください。</p><button class="green" id="commitKey">保存したので一般公開</button>':'')+'<button class="outline" id="closeKey">'+(initial?'戻る':'閉じる')+'</button>')
+ let field=d.querySelector('textarea');field.value=code
+ d.querySelector('#copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'#post/'+id+'\n編集用パスワード　'+code);d.querySelector('[role=status]').textContent='コピーしました。自分用のメモに保管してください。共有はしないでください。'}catch{field.focus();field.select();d.querySelector('[role=status]').textContent='選択した文字をコピーしてください。'}}
+ if(initial)d.querySelector('#commitKey').onclick=()=>d.close('publish')
+ d.querySelector('#closeKey').onclick=()=>d.close()
+ d.onclose=()=>{let result=d.returnValue;d.remove();resolve(result==='publish'?code:null)}
+ })
+}
+function issueKey(id){return keyPrompt(id,Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join(''),true)}
+function showKey(){const id=route()[1];if(accessKeys.has(id))keyPrompt(id,accessKeys.get(id),false)}
+async function unlockGuest(id=route()[1],redraw=true){
+ let editKey=await new Promise(resolve=>{
+ let d=dialogUI('<form method="dialog"><h2>記事の編集・削除</h2><label>編集用パスワード<input type="password" autocomplete="off" required></label><button class="green" value="unlock">確認する</button> <button class="outline" value="cancel" formnovalidate>戻る</button></form>')
+ d.onclose=()=>{let s=d.querySelector('input').value.trim();d.remove();resolve(d.returnValue==='unlock'?s:'')}
+ })
+ if(!editKey)return
+ editKey=editKey.match(/[0-9a-f]{48}$/)?.[0]||editKey
+ try{await api({op:'unlock',id,editKey});accessKeys.set(id,editKey);rememberGuest(id);let a=find(id);if(a)a.mine=true;if(redraw)render(false);toast('編集・削除できるようになりました')}catch(e){toast(e.message)}
+}
 boot()
 </script></body></html>
