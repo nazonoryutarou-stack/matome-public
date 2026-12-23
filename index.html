@@ -51,8 +51,10 @@ dialog.member{width:min(400px,calc(100vw - 24px));max-width:none;max-height:92vh
 .tools button.green,.bulk button.green{background:#00865f;border-color:#00865f;color:white;min-height:42px}
 .tools button.green:hover,.bulk button.green:hover{background:#006e4f}
 .edit .tools button{min-height:42px}
+.tabs h1{overflow-wrap:anywhere;min-width:0}
+#feed>.rankFilters a{font-size:14px;line-height:1.55}
 </style></head><body>
-<header><div class="wrap bar"><a class="logo" href="#"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#00865f" stroke="none" d="M2 3h18a9 9 0 0 1 7 15 9 9 0 0 1-7 15H2l6-15z"/><path stroke="white" stroke-width="3" d="M14 12h7m-7 12h7"/><circle fill="#ffac3d" stroke="none" cx="31" cy="5" r="4"/></svg><b>BACULUM</b>まとめ</a><form id="search"><input type="search" id="q" aria-label="まとめを検索" placeholder="まとめを検索"><button aria-label="検索" id="glass"></button></form><a class="fav" href="#fav" aria-label="お気に入り"></a><a href="#edit" class="green" id="make"></a></div></header>
+<header><div class="wrap bar"><a class="logo" href="#"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#00865f" stroke="none" d="M2 3h18a9 9 0 0 1 7 15 9 9 0 0 1-7 15H2l6-15z"/><path stroke="white" stroke-width="3" d="M14 12h7m-7 12h7"/><circle fill="#ffac3d" stroke="none" cx="31" cy="5" r="4"/></svg><b>BACULUM</b>まとめ</a><form id="search"><input type="search" id="q" maxlength="120" aria-label="まとめを検索" placeholder="まとめを検索"><button aria-label="検索" id="glass"></button></form><a class="fav" href="#fav" aria-label="お気に入り"></a><a href="#edit" class="green" id="make"></a></div></header>
 <div class="wrap"><div id="access"></div><nav id="nav"></nav><div id="notice" role="status"></div><main><section id="feed"></section><aside id="side"></aside></main></div>
 <footer><a href="#">トップ</a>　<a href="#mine">マイページ</a>　<a href="#history">閲覧履歴</a>　<a href="#help">使い方・掲載方針</a><p>インターネットを、もう一度おもしろく。</p>© 非株式会社バキュラム</footer><div id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s), paths={s:'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',b:'M5 3h14v18l-7-5-7 5z',p:'M4 16L17 3l4 4-13 13-5 1zM14 6l4 4',r:'M2 18l7-8 5 5 8-10M15 5h7v7',e:'M1 12Q12 -4 23 12Q12 28 1 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',t:'M3 3h9l10 10-9 9L3 12zM8 8h.1'},icon=k=>'<svg viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
@@ -137,7 +139,7 @@ function loginDialog(event){
 }
 const chatLink=(label,green=true)=>'<a class="'+(green?'green ':'')+'signin" target="_top" onclick="rememberPage(event)" href="__LOGIN__">'+label+'</a>'
 function rememberPage(event){
- try{if(route()[0]==='edit')write(draftKey(),draft);localStorage.setItem('resumePage',location.hash||'#mine')}
+ try{if(route()[0]==='edit')write(draftKey(),draft);localStorage.setItem('resumePage',location.hash||(route()[0]==='post'?'#post/'+route()[1]:'#mine'))}
  catch{event.preventDefault();alert('下書きを保存できませんでした。画像を減らしてからお試しください。')}
 }
 function publishButton(){return hosted?(online?'<button class="green" onclick="finish(true)">ログインなしで公開</button>':'<button onclick="location.reload()">再接続</button>'):'<a class="green" href="'+publicHome+'#edit">公開版で作成</a>'}
@@ -181,7 +183,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const feed=$('#feed'),side=$('#side'),key='baculum.',get=(k,d)=>read(key+k,d),put=(k,v)=>write(key+k,v),link=(s,t)=>'<a href="#'+s+'">'+esc(t)+'</a>',enc=encodeURIComponent,decode=s=>{try{return decodeURIComponent(s)}catch{return ''}},idgen=()=>crypto.randomUUID()
 let account=false,online=false,remote=[],counts={},mine=read('mine',[]),fav=read('fav',[]),draft,preview=false,timer,working=false
 const all=()=>[...mine,...remote,...base],find=id=>all().find(a=>a.id===id),stat=a=>counts[a.id]||{},count=a=>stat(a).n||0,marked=a=>account&&!a.local?!!stat(a).f:fav.includes(a.id)
-const cover=a=>a.seed?a.img:a.blocks.find(b=>b[0]==='画像')?.[1]||'',safeImg=s=>/^[0-9]{1,2}\.webp$/.test(s)?s:/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s)?s:url(s),picture=a=>cover(a)?'<img class="thumb" alt="" src="'+safeImg(cover(a))+'">':'<span class="thumb" style="display:grid;place-items:center;color:#008956;font-weight:bold">まとめ</span>'
+const cover=a=>a.seed?a.img:a.blocks.find(b=>b[0]==='画像')?.[1]||'',safeImg=s=>/^\/?[0-9]{1,2}\.webp$/.test(s)?s:/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s)?s:url(s),picture=a=>cover(a)?'<img class="thumb" alt="" src="'+safeImg(cover(a))+'">':'<span class="thumb" style="display:grid;place-items:center;color:#008956;font-weight:bold">まとめ</span>'
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3500)}
 async function api(data){const init=data?{method:'POST',headers:{'Content-Type':'application/json','x-matome':'1'},body:JSON.stringify(data)}:{cache:'no-store',headers:{}}
 if(memberUser){
@@ -191,15 +193,57 @@ if(memberUser){
 let res=await fetch('/api/matome',init)
 if(!res.ok)throw Error(({401:'ログインを確認できませんでした。再度ログインしてください',423:'非公開になった記事は更新できません',503:'現在は匿名投稿を利用できません。下書きを保管してください',422:'リンクと出典はhttpsで始まるURLを使用し、表示名には編集部名を使わないでください',429:'短時間の投稿上限です。時間を置いて再度お試しください',403:'編集用パスワードまたはログイン状態を確認してください',409:'別の更新があります。下書きを残しました。再読み込みしてください',413:'画像を減らしてください。記事全体で約800KBまでです'})[res.status]||'保存できませんでした。通信状態を確認してください');return res.json()}
 async function sync(){let r=await api();account=r.account;people=r.people||[];admin=r.admin;reports=r.reports||[];remote=r.posts.map(a=>({...a,mine:a.mine||!!accessKeys.get(a.id)}));counts={...Object.fromEntries(Object.entries(get("counts",{})).filter(([id])=>!account||mine.some(a=>a.id===id))),...Object.fromEntries(r.stats.map(s=>[s.id,s]))};online=true}
-const route=()=>location.hash.slice(1).split('/')
-function go(s){if(location.hash==='#'+s)render();else location.hash=s}
+function fold(value){
+ return String(value??'').normalize('NFKC').toLowerCase()
+ .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
+ .replace(/九龍城寨|九竜城砦|九竜城寨/g,'九龍城砦').replace(/九竜城/g,'九龍城')
+ .replace(/[\s・#]+/g,'')
+}
+const searchIndex=new WeakMap()
+function fields(a){
+ const name=personFor(a)?.name||a.author||''
+ let cache=searchIndex.get(a)
+ if(cache?.name===name)return cache.fields
+ const data=[fold(a.title),fold(a.tags),fold(name),fold(cats[a.c]),fold(a.intro),
+  a.blocks.filter(b=>b[0]==='見出し').map(b=>fold(b[1])).join(' '),
+  a.blocks.flatMap(b=>b.slice(1)).filter(s=>s&&!s.startsWith('data:')).map(fold).join(' ')]
+ searchIndex.set(a,{name,fields:data})
+ return data
+}
+function searchPosts(items,query,order){
+ const terms=[...new Set(query.normalize('NFKC').split(/\s+/).map(fold).filter(Boolean))]
+ const weights=[80,55,32,25,16,35,5],full=fold(query),hits=[]
+ if(!terms.length)return []
+ for(const a of items){
+  if(a.blocked)continue
+  const data=fields(a)
+  let rank=data[0]===full?300:data[0].startsWith(full)?90:data[0].includes(full)?40:0
+  let matched=true
+  for(const term of terms){
+   let best=0
+   data.forEach((v,i)=>{if(v.includes(term))best=Math.max(best,weights[i]+(i<4&&v===term?15:0))})
+   if(!best){matched=false;break}
+   rank+=best
+  }
+  if(matched)hits.push({a,rank})
+ }
+ const priority=h=>order==='new'?h.a.updated||0:order==='popular'?score(h.a):h.rank
+ return hits.sort((l,r)=>priority(r)-priority(l)||r.rank-l.rank||(r.a.updated||0)-(l.a.updated||0)).map(h=>h.a)
+}
+function searchFilters(q,order){
+ return '<div class="rankFilters">'+[['best','関連度順'],['new','新着順'],['popular','人気順']].map(([k,label])=>'<a '+(order===k?'aria-current="page"':'')+' href="#find/'+enc(q)+'/1/'+k+'">'+label+'</a>').join('')+'</div>'
+}
+function articleLink(a){return hosted&&!a.local&&!a.blocked?'/p/'+a.id:'#post/'+a.id}
+function shareURL(){return publicHome+'p/'+route()[1]}
+const route=()=>hosted&&!location.hash&&location.pathname.startsWith('/p/')?['post',location.pathname.split('/')[2]]:location.hash.slice(1).split('/')
+function go(s){if(hosted){history.pushState(null,'',s?'/#'+s:'/');render()}else if(location.hash==='#'+s)render();else location.hash=s}
 function date(a){return a.updated?new Date(a.updated).toLocaleDateString('ja-JP'):''}
 function inline(t){return esc(t).replace(/\n/g,'<br>')}
 const tags=s=>[...new Set(s.split(/[,、\s#]+/).filter(Boolean))].map(t=>'<a class="tag" href="#find/'+enc(t)+'">'+esc(t)+'</a>').join('')
 function meta(a){return '<div class="meta"><a class="cat" href="#cat/'+a.c+'">'+cats[a.c]+'</a>'+byline(a)+'<span>'+date(a)+'</span><span class="count">'+count(a).toLocaleString()+' view</span><span>'+icon('b')+' '+(a.local?Number(marked(a)):stat(a).m||0)+'</span></div>'}
 function mark(a,full=false){return '<button data-id="'+esc(a.id)+'" aria-label="お気に入り切替" aria-pressed="'+marked(a)+'" class="'+(full?'':'save ')+(marked(a)?'on':'')+'" onclick="toggle(this)">'+icon('b')+(full?(marked(a)?' お気に入り済み':' お気に入りに追加'):'')+'</button>'}
 async function toggle(el){let id=el.dataset.id,a=find(id),on=marked(a);el.disabled=true;try{if(account&&!a.local){await api({op:on?'unmark':'mark',id});counts[id]={...stat(a),m:(stat(a).m||0)+(on?-1:1),f:+!on}}else{fav=on?fav.filter(x=>x!==id):[id,...fav];write('fav',fav)}render(false);toast(on?'お気に入りから削除しました':'お気に入りに追加しました')}catch(e){toast(e.message)}finally{el.disabled=false}}
-function row(a){let u='#post/'+a.id;return '<article class="row"><a href="'+u+'">'+picture(a)+'</a><div class="copy"><a class="title" href="'+u+'">'+(a.blocked?'【非公開】':'')+(admin&&flags(a).length?'【通報あり】':'')+esc(a.title)+'</a><p class="desc">'+esc(a.intro||a.blocks.find(b=>b[0]==='本文')?.[1]||a.tags)+'</p>'+meta(a)+'</div>'+mark(a)+'</article>'}
+function row(a){let u=articleLink(a);return '<article class="row"><a href="'+u+'">'+picture(a)+'</a><div class="copy"><a class="title" href="'+u+'">'+(a.blocked?'【非公開】':'')+(admin&&flags(a).length?'【通報あり】':'')+esc(a.title)+'</a><p class="desc">'+esc(a.intro||a.blocks.find(b=>b[0]==='本文')?.[1]||a.tags)+'</p>'+meta(a)+'</div>'+mark(a)+'</article>'}
 let people=[]
 const myProfile=()=>people.find(p=>p.mine)
 const personFor=a=>!a.local&&a.profile&&people.find(p=>p.slug===a.profile)
@@ -266,10 +310,14 @@ function rankFilters(type,c){
  '<select aria-label="ランキングのカテゴリー" onchange="go(\'top/'+type+'-\'+this.value)">'+cats.map((v,i)=>'<option value="'+i+'" '+(i===c?'selected':'')+'>'+(i?v:'全カテゴリー')+'</option>').join('')+'</select></div><small>'+(type==='popular'?'累計閲覧数に会員のお気に入り1件につき3点を加算':type==='views'?'累計閲覧数の多い順':'会員のお気に入り登録数が多い順')+'</small>'
 }
 function aside(){let picks=ranked(),featured=base[11],list=picks.length?picks:[base[1],base[5],base[12],base[6],base[15]]
-side.innerHTML='<h2 class="heading">編集部のイチオシ</h2><a class="feature" href="#post/11">'+picture(featured)+'<span>'+esc(featured.title)+'</span></a><h2 class="heading box">'+(picks.length?'人気ランキング':'おすすめのまとめ')+'</h2>'+list.slice(0,5).map((a,i)=>'<a class="rank" href="#post/'+a.id+'"><b>'+(i+1)+'</b>'+picture(a)+'<span>'+esc(a.title)+'</span></a>').join('')+'<h2 class="heading box">注目のキーワード</h2>'+tags('平成レトロ 九龍城砦 猫 地下空間 映画 プリン 絶景 昭和レトロ ラーメン 鉄道 写真')+'<div class="box line"><a class="blue" href="#mine">マイページ</a><button class="outline" onclick="shufflePost()">おまかせで読む</button><a class="blue" href="#history">閲覧履歴</a></div>'}
+side.innerHTML='<h2 class="heading">編集部のイチオシ</h2><a class="feature" href="'+articleLink(featured)+'">'+picture(featured)+'<span>'+esc(featured.title)+'</span></a><h2 class="heading box">'+(picks.length?'人気ランキング':'おすすめのまとめ')+'</h2>'+list.slice(0,5).map((a,i)=>'<a class="rank" href="'+articleLink(a)+'"><b>'+(i+1)+'</b>'+picture(a)+'<span>'+esc(a.title)+'</span></a>').join('')+'<h2 class="heading box">注目のキーワード</h2>'+tags('平成レトロ 九龍城砦 猫 地下空間 映画 プリン 絶景 昭和レトロ ラーメン 鉄道 写真')+'<div class="box line"><a class="blue" href="#mine">マイページ</a><button class="outline" onclick="shufflePost()">おまかせで読む</button><a class="blue" href="#history">閲覧履歴</a></div>'}
 function shufflePost(){let list=all().filter(a=>a.id!==route()[1]);go('post/'+list[Math.floor(Math.random()*list.length)].id)}
 function render(reset=true){
-let [mode,x,p]=route(),a=find(x),list=all(),h='注目まとめ',extra='',home=!mode||['new','top'].includes(mode)
+let [mode,x,p,order]=route(),a=find(x),list=all(),h='注目まとめ',extra='',home=!mode||['new','top'].includes(mode)
+if(hosted){
+ const path=mode==='post'&&a&&!a.local&&!a.blocked?articleLink(a):'/'+location.hash
+ if(location.pathname+location.hash!==path)history.replaceState(null,'',path)
+}
 if(reset)scrollTo(0,0)
 document.title=(mode==='post'&&a?a.title+' | ':'')+'BACULUMまとめ'
 $('#nav').innerHTML=(hosted?'<a href="#community" class="'+(mode==='community'?'active':'')+'">みんなの投稿</a>':'')+(account?link('following','フォロー中'):'')+cats.map((c,i)=>'<a class="'+(i===0&&home||mode==='cat'&&i===Number(x)?'active':'')+'" href="#'+(i?'cat/'+i:'')+'">'+c+'</a>').join('')+link('mine','マイページ')
@@ -295,7 +343,13 @@ if(mode==='following'){
  const f=followingFeed();list=f.posts;extra=account?f.html:loginLink('ログインしてフォロー')
 }
 if(mode==='author'){h=decode(x)+' のまとめ';list=list.filter(i=>i.seed&&i.author===decode(x))}
-if(mode==='find'){let q=decode(x).trim().toLowerCase();list=list.filter(i=>q.split(/\s+/).every(t=>[i.title,i.tags,personFor(i)?.name||i.author,i.intro,cats[i.c],...i.blocks.flat().filter(v=>!v.startsWith('data:'))].join(' ').toLowerCase().includes(t)));h='「'+q+'」の検索結果（'+list.length+'件）'}
+if(mode==='find'){
+ const q=decode(x||'').trim().slice(0,120)
+ order=['new','popular'].includes(order)?order:'best'
+ list=searchPosts(list,q,order)
+ h='「'+q+'」の検索結果（'+list.length+'件）'
+ extra=searchFilters(q,order)+(list.length?'':'<p>キーワードを短くするか、別の言葉を試してください。</p>'+tags('九龍城 平成レトロ 写真 旅行'))
+}
 if(mode==='community'){h='みんなの投稿';list=remote.filter(a=>!a.blocked);extra='<p class="box"><a class="blue" href="#edit">＋ 自分のまとめを書く</a></p>'}
 if(mode==='new'){h='新着まとめ';list=[...mine,...remote,...base.slice().reverse()]}
 if(!mode)list=[...remote.filter(a=>!a.blocked),...[0,10,1,9,3,11,5,13,2,4,12,6,14,8,15,7,16,17].map(i=>base[i])]
@@ -303,7 +357,7 @@ if(mode==='top'){
  const [kind,cat]=(x||'').split('-'),type=Object.hasOwn(rankTypes,kind)?kind:'popular',c=Number(cat)===Math.floor(Number(cat))&&cats[Number(cat)]?Number(cat):0
  h='人気まとめ';list=ranked(type,c);extra=rankFilters(type,c);if(!list.length)extra+='<p class="box">閲覧やお気に入りが増えると順位が表示されます。</p>'}
 let page=Math.max(1,Math.min(Number(p)||1,Math.ceil(list.length/10)))
-feed.innerHTML='<div class="tabs line"><h1>'+esc(h)+'</h1>'+(home?'<div>'+['','new','top'].map((m,i)=>'<a class="'+(mode===m?'active':'')+'" href="#'+m+'">'+['注目','新着','人気'][i]+'</a>').join('')+'</div>':'')+'</div>'+extra+(list.slice((page-1)*10,page*10).map((item,i)=>mode==='top'?'<div class="rankedRow"><b>'+((page-1)*10+i+1)+'</b>'+row(item)+'</div>':row(item)).join('')||'<div class="empty">該当するまとめはありません。<a href="#">トップへ戻る</a></div>')+(list.length>10?'<div class="pager">'+Array.from({length:Math.ceil(list.length/10)},(_,i)=>'<a class="'+(page===i+1?'active':'')+'" href="#'+mode+'/'+(x||'')+'/'+(i+1)+'">'+(i+1)+'</a>').join('')+'</div>':'')+'<button class="toplink" onclick="scrollTo(0,0)">▲ ページ上部へ</button>'
+feed.innerHTML='<div class="tabs line"><h1>'+esc(h)+'</h1>'+(home?'<div>'+['','new','top'].map((m,i)=>'<a class="'+(mode===m?'active':'')+'" href="#'+m+'">'+['注目','新着','人気'][i]+'</a>').join('')+'</div>':'')+'</div>'+extra+(list.slice((page-1)*10,page*10).map((item,i)=>mode==='top'?'<div class="rankedRow"><b>'+((page-1)*10+i+1)+'</b>'+row(item)+'</div>':row(item)).join('')||'<div class="empty">該当するまとめはありません。<a href="#">トップへ戻る</a></div>')+(list.length>10?'<div class="pager">'+Array.from({length:Math.ceil(list.length/10)},(_,i)=>'<a class="'+(page===i+1?'active':'')+'" href="#'+mode+'/'+(x||'')+'/'+(i+1)+(mode==='find'?'/'+order:'')+'">'+(i+1)+'</a>').join('')+'</div>':'')+'<button class="toplink" onclick="scrollTo(0,0)">▲ ページ上部へ</button>'
 }
 function record(a){put("history",[a.id,...get("history",[]).filter(id=>id!==a.id)].slice(0,60));let k='seen.'+a.id;if(Date.now()-Number(sessionStorage.getItem(k))<30000)return
 sessionStorage.setItem(k,Date.now());counts[a.id]={...stat(a),n:count(a)+1}
@@ -321,13 +375,13 @@ function article(a,test=false){
 let label=a.blocked?'運営が非公開に設定':a.local?'この端末のみ':a.mine?'サイト掲載中':'',can=a.local||a.mine
 let related=all().filter(i=>i.id!==a.id).sort((b,c)=>rel(c)-rel(b))
 function rel(i){return i.tags.split(' ').filter(t=>t&&a.tags.includes(t)).length+Number(i.c===a.c)}
-feed.innerHTML='<article class="article">'+(test?'<button class="green" onclick="editor()">編集に戻る</button>　プレビュー':link('','トップ')+' ＞ '+link('cat/'+a.c,cats[a.c]))+'<h1>'+esc(a.title||'無題')+'</h1>'+(test?'':meta(a)+'<div class="tools">'+mark(a,true)+(a.local?'':'<button onclick="sharePost()">URLをコピー</button>'+(navigator.share?'<button onclick="shareNative()">共有</button>':'')+'')+(can?'<button onclick="go(\'edit/'+a.id+'\')">編集</button><button onclick="removePost()">削除</button><small>'+label+'</small>':'')+'</div>')+(a.seed?picture(a)+'<small>イメージ画像（AI生成）</small>':a.intro?'<p>'+inline(a.intro)+'</p>':'')+contents(a)+tags(a.tags)+'</article>'+(test?'':(personFor(a)?profileCard(personFor(a)):'')+guestTools(a)+moderateTools(a)+reportBox(a))+(test?'<button class="green box" onclick="editor()">編集に戻る</button>':'<h2 class="box heading">関連まとめ</h2>'+related.slice(0,4).map(row).join('')+'<button class="outline box" onclick="shufflePost()">別のまとめをランダムに読む</button>')
+feed.innerHTML='<article class="article">'+(test?'<button class="green" onclick="editor()">編集に戻る</button>　プレビュー':link('','トップ')+' ＞ '+link('cat/'+a.c,cats[a.c]))+'<h1>'+esc(a.title||'無題')+'</h1>'+(test?'':meta(a)+'<div class="tools">'+mark(a,true)+(a.local||a.blocked?'':'<button onclick="sharePost()">URLをコピー</button>'+(navigator.share?'<button onclick="shareNative()">共有</button>':'')+'')+(can?'<button onclick="go(\'edit/'+a.id+'\')">編集</button><button onclick="removePost()">削除</button><small>'+label+'</small>':'')+'</div>')+(a.seed?picture(a)+'<small>イメージ画像（AI生成）</small>':a.intro?'<p>'+inline(a.intro)+'</p>':'')+contents(a)+tags(a.tags)+'</article>'+(test?'':(personFor(a)?profileCard(personFor(a)):'')+guestTools(a)+moderateTools(a)+reportBox(a))+(test?'<button class="green box" onclick="editor()">編集に戻る</button>':'<h2 class="box heading">関連まとめ</h2>'+related.slice(0,4).map(row).join('')+'<button class="outline box" onclick="shufflePost()">別のまとめをランダムに読む</button>')
 }
 async function shareNative(){
- try{await navigator.share({title:document.title,url:location.href})}
+ try{await navigator.share({title:document.title,url:shareURL()})}
  catch(e){if(e.name!=='AbortError')await sharePost()}
 }
-async function sharePost(){try{await navigator.clipboard.writeText(location.href);toast('URLをコピーしました')}catch{prompt('記事のURL',location.href)}}
+async function sharePost(){try{await navigator.clipboard.writeText(shareURL());toast('URLをコピーしました')}catch{prompt('記事のURL',shareURL())}}
 async function removePost(){let a=find(route()[1]);if(!a||!confirm('「'+a.title+'」を削除しますか？'))return
 try{if(a.local){mine=mine.filter(i=>i!==a);write('mine',mine)}else if(a.mine){await api({op:'delete',id:a.id,editKey:accessKeys.get(a.id),previous:a.updated});remote=remote.filter(i=>i!==a)}
 localStorage.removeItem(key+'draft'+a.id);go('mine')}catch(e){toast(e.message)}}
@@ -368,7 +422,7 @@ try{post.id=id;post.author=post.author?.trim()||'匿名';put('name',post.author)
 if(publish){if(editKey||!myProfile()||post.profile!==myProfile().slug)post.profile='';let r=await api({op:'save',id,post,editKey,previous:post.mine?post.updated:null});if(editKey){accessKeys.set(id,editKey);post.guest=true;rememberGuest(id)}post.mine=true;post.local=false;post.updated=r.updated;remote=[post,...remote.filter(i=>i.id!==id)];mine=mine.filter(i=>i.id!==id)}
 else{post.local=true;post.updated=Date.now();mine=[post,...mine.filter(i=>i.id!==id)]}
 write('mine',mine);localStorage.removeItem(dk);if(dk===key+'draft')localStorage.removeItem('draft');go('post/'+id);toast(publish?'記事を掲載しました':'この端末に保存しました')}catch(e){toast(e.message)}finally{working=false}}
-$('#search').onsubmit=e=>{e.preventDefault();go('find/'+enc($('#q').value.trim()))}
+$('#search').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)go('find/'+enc(q)+'/1/best');else go('')}
 async function boot(){counts=get('counts',{});if(hosted)try{await loadMember().catch(()=>{$('#notice').textContent='Google・メール認証を読み込めませんでした。'});await sync();if(account&&!get('imported',false)){for(let id of fav.filter(id=>base.some(a=>a.id===id)&&!counts[id]?.f)){await api({op:'mark',id});counts[id]={...counts[id],m:(counts[id]?.m||0)+1,f:1}}put('imported',true)}}catch{$('#notice').textContent='サーバーに接続できないため端末保存モードで表示中です。'}
 if(hosted&&location.search.includes('resume=1')){
  let back=localStorage.getItem('resumePage')||'#mine'
@@ -376,7 +430,19 @@ if(hosted&&location.search.includes('resume=1')){
  localStorage.removeItem('resumePage')
 }
 showAccess()
-onhashchange=()=>render();render()}
+if(hosted){
+ document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+  const anchor=e.target.closest('a')
+  const dest=anchor?.getAttribute('href')
+  if(!dest||anchor.target||!dest.startsWith('/p/')&&dest!=='#')return
+  e.preventDefault()
+  history.pushState(null,'',dest==='#'?'/':dest)
+  render()
+ })
+ window.onpopstate=()=>render()
+}else onhashchange=()=>render()
+render()}
 let removed=null
 function clearHistory(){if(confirm('このブラウザの閲覧履歴を消しますか？')){put('history',[]);render()}}
 function contents(a){
@@ -443,7 +509,7 @@ function keyPrompt(id,code,initial){
  return new Promise(resolve=>{
  const d=dialogUI('<h2>編集用パスワード</h2><p>この記事の編集・削除に必要です。再発行できないので、今のうちに保存してください。</p><textarea readonly aria-label="編集用パスワード"></textarea><button class="outline" id="copyKey">URLとパスワードをコピー</button><p role="status"></p>'+(initial?'<p>本文・画像・表示名は誰でも読めるようになります。個人情報や無断転載がないか確認してください。</p><button class="green" id="commitKey">保存したので一般公開</button>':'')+'<button class="outline" id="closeKey">'+(initial?'戻る':'閉じる')+'</button>')
  let field=d.querySelector('textarea');field.value=code
- d.querySelector('#copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'#post/'+id+'\n編集用パスワード　'+code);d.querySelector('[role=status]').textContent='コピーしました。自分用のメモに保管してください。共有はしないでください。'}catch{field.focus();field.select();d.querySelector('[role=status]').textContent='選択した文字をコピーしてください。'}}
+ d.querySelector('#copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(publicHome+'p/'+id+'\n編集用パスワード　'+code);d.querySelector('[role=status]').textContent='コピーしました。自分用のメモに保管してください。共有はしないでください。'}catch{field.focus();field.select();d.querySelector('[role=status]').textContent='選択した文字をコピーしてください。'}}
  if(initial)d.querySelector('#commitKey').onclick=()=>d.close('publish')
  d.querySelector('#closeKey').onclick=()=>d.close()
  d.onclose=()=>{let result=d.returnValue;d.remove();resolve(result==='publish'?code:null)}
